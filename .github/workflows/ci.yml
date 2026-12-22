@@ -1,0 +1,52 @@
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: gapcore
+          POSTGRES_USER: gapcore
+          POSTGRES_PASSWORD: gapcore
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gapcore -d gapcore"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      PGPASSWORD: gapcore
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Naming and ordering
+        run: go test ./...
+
+      - name: Released migrations are never edited
+        run: |
+          last=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -z "$last" ]; then echo "no release yet"; exit 0; fi
+          changed=$(git diff --name-status "$last" -- migrations | grep -vE '^A' || true)
+          if [ -n "$changed" ]; then
+            echo "Migrations released in $last were modified or removed:"; echo "$changed"
+            echo "Add a new migration instead."; exit 1
+          fi
+
+      - name: Apply every migration on a fresh PostgreSQL
+        run: |
+          for f in migrations/*.sql; do
+            echo "→ $f"
+            psql -h localhost -U gapcore -d gapcore -v ON_ERROR_STOP=1 --single-transaction -q -f "$f"
+          done
+          psql -h localhost -U gapcore -d gapcore -c '\dt'
