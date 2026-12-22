@@ -6,6 +6,13 @@ tabela. Este repositório não guarda dados — só o schema.
 Quem usa: **GapCorePlatformBackend**, que importa uma versão fixa deste módulo e aplica as
 migrations automaticamente ao iniciar.
 
+- 🏢 **Empresas, usuários e papéis** — admin, gestor e vendedor
+- 🔑 **Sessões guardadas por hash** — um vazamento do banco não expõe tokens ativos
+- ✉️ **Convites por e-mail**, com expiração e revogação
+- 🧩 **Módulos por empresa** — CRM, Prospecção, Social e World, liberados por papel
+- 📇 **Schema completo do CRM** — funis, negociações, contatos, integrações e conversas de WhatsApp
+- 📜 **Migrations numeradas**, só para frente, validadas por CI
+
 ```
 migrations/      0001_auth.sql, 0002_…sql   (aplicadas em ordem, cada uma numa transação)
 database.go      expõe as migrations para o backend (embed)
